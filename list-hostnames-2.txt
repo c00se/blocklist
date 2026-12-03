@@ -1,3 +1,5 @@
+mediavisor.doubleclick.net
+
 # Facebook / Instagram
 ads.facebook.com
 ads.ak.facebook.com
