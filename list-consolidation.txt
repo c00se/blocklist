@@ -1,6 +1,8 @@
+# Third-party lists merged into dist consolidated-hostnames.txt / consolidated-ips.txt, one raw URL per line.
+# Any format: plain names, hosts files, adblock ||name^, RPZ. IPs go to the IP file.
 https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/fakenews-gambling/hosts
 https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/gambling/hosts
-https://urlhaus.abuse.ch/downloads/hostfile/
+# https://urlhaus.abuse.ch/downloads/hostfile/  (410 Gone since 2026-10-21: abuse.ch exports now need an Auth-Key)
 https://raw.githubusercontent.com/AssoEchap/stalkerware-indicators/master/generated/hosts
 https://v.firebog.net/hosts/RPiList-Malware.txt
 https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts
@@ -17,18 +19,17 @@ https://raw.githubusercontent.com/d3ward/toolz/master/src/d3host.txt
 https://v.firebog.net/hosts/Prigent-Ads.txt
 https://raw.githubusercontent.com/PolishFiltersTeam/KADhosts/master/KADhosts.txt
 https://hostfiles.frogeye.fr/firstparty-trackers-hosts.txt
-https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/domains/native.amazon.txt
-https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/rpz/tif.mini.txt
+https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.amazon-onlydomains.txt
+https://raw.githubusercontent.com/hagezi/dns-blocklists/main/rpz/tif.mini.txt
 https://v.firebog.net/hosts/Easyprivacy.txt
 https://v.firebog.net/hosts/Prigent-Crypto.txt
 https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/spam-tlds-adblock-aggressive.txt
-https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/domains/native.apple.txt
-https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/domains/native.vivo.txt
+https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.apple-onlydomains.txt
+https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.vivo-onlydomains.txt
 https://v.firebog.net/hosts/AdguardDNS.txt
-https://urlhaus.abuse.ch/downloads/hostfile
 https://raw.githubusercontent.com/bigdargon/hostsVN/master/hosts
 https://raw.githubusercontent.com/anudeepND/blacklist/master/adservers.txt
 https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext
 https://raw.githubusercontent.com/RedFoxAU/SpotifyAdBlock/refs/heads/master/SpotifyBlocklist.txt
-https://github.com/dinoau/block-list/blob/main/202612021724.txt
+https://raw.githubusercontent.com/dinoau/block-list/main/202612021724.txt
 https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/gambling-porn-social/hosts

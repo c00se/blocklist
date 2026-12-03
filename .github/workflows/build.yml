@@ -1,6 +1,6 @@
 name: build
 
-# Builds all-ips.txt and all-hostnames.txt and publishes them on the dist branch.
+# Builds all-ips.txt, all-hostnames.txt and the consolidated-*.txt lists and publishes them on the dist branch.
 on:
   push:
     branches: [main]
@@ -26,6 +26,6 @@ jobs:
           git init -q -b dist
           git config user.name github-actions
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add all-ips.txt all-hostnames.txt
+          git add all-ips.txt all-hostnames.txt consolidated-hostnames.txt consolidated-ips.txt
           git commit -q -m "Build from ${GITHUB_SHA::7}"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" dist
