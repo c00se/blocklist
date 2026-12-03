@@ -1,5 +1,6 @@
 mediavisor.doubleclick.net
 pagead2.googlesyndication.com
+an.facebook.com
 
 # Facebook / Instagram
 ads.facebook.com
