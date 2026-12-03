@@ -1,5 +1,13 @@
+upload.luckyorange.net
+sdkconfig.ad.xiaomi.com
+tracking.rus.miui.com
+notify.bugsnag.com
+auction.unityads.unity3d.com
+sessions.bugsnag.com
+cs.luckyorange.net
 yt.moatads.com
 adtago.s3.amazonaws.com
+settings.luckyorange.net
 analyticsengine.s3.amazonaws.com
 analytics.s3.amazonaws.com
 advice-ads.s3.amazonaws.com
