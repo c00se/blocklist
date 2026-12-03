@@ -1,35 +1,36 @@
-# Third-party lists merged into dist consolidated-hostnames.txt / consolidated-ips.txt, one raw URL per line.
-# Any format: plain names, hosts files, adblock ||name^, RPZ. IPs go to the IP file.
-https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/fakenews-gambling/hosts
-https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/gambling/hosts
-# https://urlhaus.abuse.ch/downloads/hostfile/  (410 Gone since 2026-10-21: abuse.ch exports now need an Auth-Key)
+# Third-party lists combined into dist ips-NN.txt / hostnames-NN.txt, one raw URL per line.
+# Order = priority: earlier lines land in the lower-numbered files (attach those first). Security, then ads/trackers, then categories, RPiList-Malware last (702k names).
+# Any format: plain names, hosts files, adblock ||name^, RPZ. IPs and names are sorted into the right list.
 https://raw.githubusercontent.com/AssoEchap/stalkerware-indicators/master/generated/hosts
-https://v.firebog.net/hosts/RPiList-Malware.txt
-https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts
+https://raw.githubusercontent.com/hagezi/dns-blocklists/main/rpz/tif.mini.txt
+https://v.firebog.net/hosts/Prigent-Crypto.txt
+https://raw.githubusercontent.com/hagezi/dns-blocklists/refs/heads/main/adblock/pro.mini.txt
+https://v.firebog.net/hosts/AdguardDNS.txt
+https://raw.githubusercontent.com/anudeepND/blacklist/master/adservers.txt
+https://raw.githubusercontent.com/RedFoxAU/block-list/refs/heads/main/2025042025-firebog-trackers.txt
+https://raw.githubusercontent.com/PolishFiltersTeam/KADhosts/master/KADhosts.txt
+https://raw.githubusercontent.com/bigdargon/hostsVN/master/hosts
+https://raw.githubusercontent.com/RedFoxAU/SpotifyAdBlock/refs/heads/master/SpotifyBlocklist.txt
+https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.amazon-onlydomains.txt
+https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.apple-onlydomains.txt
+https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.vivo-onlydomains.txt
 https://raw.githubusercontent.com/RedFoxAU/block-list/refs/heads/main/hosts.txt
 https://raw.githubusercontent.com/RedFoxAU/block-list/refs/heads/main/ips.txt
 https://raw.githubusercontent.com/RedFoxAU/block-list/refs/heads/main/20250421-priv.txt
-https://raw.githubusercontent.com/RedFoxAU/block-list/refs/heads/main/2025042025-firebog-trackers.txt
 https://raw.githubusercontent.com/RedFoxAU/block-list/refs/heads/main/20250421-adaway-hosts.txt
 https://raw.githubusercontent.com/RedFoxAU/block-list/refs/heads/main/blocks-socials-trackers.txt
 https://raw.githubusercontent.com/RedFoxAU/block-list/refs/heads/main/20250421-firebog-w3kbl.txt
 https://v.firebog.net/hosts/Easylist.txt
-https://raw.githubusercontent.com/hagezi/dns-blocklists/refs/heads/main/adblock/pro.mini.txt
+https://v.firebog.net/hosts/Easyprivacy.txt
+https://hostfiles.frogeye.fr/firstparty-trackers-hosts.txt
 https://raw.githubusercontent.com/d3ward/toolz/master/src/d3host.txt
 https://v.firebog.net/hosts/Prigent-Ads.txt
-https://raw.githubusercontent.com/PolishFiltersTeam/KADhosts/master/KADhosts.txt
-https://hostfiles.frogeye.fr/firstparty-trackers-hosts.txt
-https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.amazon-onlydomains.txt
-https://raw.githubusercontent.com/hagezi/dns-blocklists/main/rpz/tif.mini.txt
-https://v.firebog.net/hosts/Easyprivacy.txt
-https://v.firebog.net/hosts/Prigent-Crypto.txt
-https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/spam-tlds-adblock-aggressive.txt
-https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.apple-onlydomains.txt
-https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.vivo-onlydomains.txt
-https://v.firebog.net/hosts/AdguardDNS.txt
-https://raw.githubusercontent.com/bigdargon/hostsVN/master/hosts
-https://raw.githubusercontent.com/anudeepND/blacklist/master/adservers.txt
 https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext
-https://raw.githubusercontent.com/RedFoxAU/SpotifyAdBlock/refs/heads/master/SpotifyBlocklist.txt
+https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/spam-tlds-adblock-aggressive.txt
 https://raw.githubusercontent.com/dinoau/block-list/main/202612021724.txt
+# https://urlhaus.abuse.ch/downloads/hostfile/  (410 Gone since 2026-10-21: abuse.ch exports now need an Auth-Key)
+https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts
 https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/gambling-porn-social/hosts
+https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/fakenews-gambling/hosts
+https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/gambling/hosts
+https://v.firebog.net/hosts/RPiList-Malware.txt
