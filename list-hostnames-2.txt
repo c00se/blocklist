@@ -9,9 +9,7 @@ graph.facebook.com
 tr.facebook.com
 
 # LinkedIn
-ads.linkedin.com
 analytics.linkedin.com
-px.ads.linkedin.com
 tracking.linkedin.com
 
 # Twitter / X
@@ -176,7 +174,6 @@ script.hotjar.com
 surveys.hotjar.com
 careers.hotjar.com
 events.hotjar.io
-analytics.pointdrive.linkedin.com
 ads.yahoo.com
 analytics.yahoo.com
 geo.yahoo.com
@@ -5936,7 +5933,6 @@ analytics.plasmic.app
 analytics.plex.tv
 analytics.plumbworld.co.uk
 analytics.pnc.com
-analytics.pointdrive.linkedin.com
 analytics.pollardwater.com
 analytics.pop2watch.com
 analytics-prd.aws.wehaa.net
@@ -43257,7 +43253,6 @@ ads.latinmedios.com
 ads.layer-ad.org
 ads.leovegas.com
 ads.linkara.com
-ads.linkedin.com
 ads.linuxfoundation.org
 ads.linuxsecurity.com
 ads.livenation.com
@@ -46621,7 +46616,6 @@ wantmobi.bid
 warlog.ru
 waryfog.com
 waspam.com
-watchingthat.com
 wateryvan.com
 wdads.sx.atl.publicus.com
 web-stat.com
