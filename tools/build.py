@@ -1,14 +1,37 @@
 #!/usr/bin/env python3
-"""Merge list-ips*.txt + sources-ips.txt into all-ips.txt, and the same for hostnames.
+"""Build the UniFi block lists.
 
 Usage: build.py <repo dir> <out dir>
-Drops blanks, comments (# or !) and invalid entries; removes duplicates; sorts.
-Fails (exit 1) if a remote source can't be fetched, so the last good dist stays.
+
+Writes to <out dir>:
+  all-ips.txt, all-hostnames.txt   the current live lists (fixed lists + sources-*.txt), unchanged
+  ips-01.txt ...                   every IP, combined and split
+  hostnames-01.txt ...             every hostname, combined and split
+  summary.txt                      what went into which file
+
+Combined lists, in priority order (an entry is kept at its first appearance):
+  1. list-ips*.txt / list-hostnames*.txt   (fixed lists)
+  2. URLs in sources-ips.txt / sources-hostnames.txt
+  3. URLs in list-consolidation.txt        (any format; IPs and names sorted into the right list)
+Duplicates are removed across all of them, names on c00se/whitelist are removed,
+names on shared hosting platforms (shared-hosting.txt) are removed from every list,
+and the result is split into files of at most SHARD entries. Earlier files hold the
+higher-priority entries, so if UniFi can't take every file, attach them in order.
+
+Fails (exit 1) if a sources-*.txt URL or the whitelist can't be fetched, so the last good
+dist stays. A list-consolidation.txt URL that fails is skipped with a warning; the build
+fails only if more than a quarter of them fail.
 """
 import glob, ipaddress, os, re, sys, urllib.request
 
+SHARD = 95_000   # UniFi: ~100k per list reported (unofficial); 5k margin
+WHITELIST = 'https://raw.githubusercontent.com/c00se/whitelist/refs/heads/main/whitelist.txt'
+
 repo, out = sys.argv[1], sys.argv[2]
 LABEL = re.compile(r'^(?!-)[a-z0-9-]{1,63}(?<!-)$')
+SINK = {'0.0.0.0', '127.0.0.1', '::', '::1'}
+NOT_HOSTS = {'localhost', 'localhost.localdomain', 'local', 'broadcasthost', 'ip6-localhost', 'ip6-loopback'}
+ADBLOCK = re.compile(r'^\|\|([a-z0-9.-]+)\^?$', re.I)
 
 def lines(text):
     for raw in text.splitlines():
@@ -16,38 +39,13 @@ def lines(text):
         if s and not s.startswith(('#', '!')):
             yield s
 
-def gather(kind):
-    texts = {}
-    for path in sorted(glob.glob(os.path.join(repo, f'list-{kind}*.txt'))):
-        texts[os.path.basename(path)] = open(path, encoding='utf-8').read()
-    src = os.path.join(repo, f'sources-{kind}.txt')
-    if os.path.exists(src):
-        for url in lines(open(src, encoding='utf-8').read()):
-            with urllib.request.urlopen(url, timeout=60) as r:
-                texts[url] = r.read().decode('utf-8')
-    return texts
+def read(path):
+    return open(path, encoding='utf-8').read() if os.path.exists(path) else ''
 
-def ip_key(s):
-    n = ipaddress.ip_network(s, strict=False)
-    return (n.version, int(n.network_address), n.prefixlen)
-
-def build(kind, check, key, outname):
-    keep, bad = set(), []
-    for name, text in gather(kind).items():
-        n = 0
-        for s in lines(text):
-            v = check(s)
-            if v:
-                keep.add(v); n += 1
-            else:
-                bad.append(f'{name}: {s}')
-        print(f'{outname}: {n} from {name}')
-    items = sorted(keep, key=key)
-    with open(os.path.join(out, outname), 'w', encoding='utf-8') as f:
-        f.write('\n'.join(items) + '\n')
-    print(f'{outname}: {len(items)} unique, {len(bad)} dropped')
-    for b in bad:
-        print(f'  dropped {b}')
+def fetch(url):
+    req = urllib.request.Request(url, headers={'User-Agent': 'blocklist-build'})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return r.read().decode('utf-8', errors='replace')
 
 def check_ip(s):
     try:
@@ -61,6 +59,147 @@ def check_host(s):
     h = s.lower().rstrip('.')
     return h if '.' in h and all(LABEL.match(x) for x in h.split('.')) else None
 
+def ip_key(s):
+    n = ipaddress.ip_network(s, strict=False)
+    return (n.version, int(n.network_address), n.prefixlen)
+
+def entry(s):
+    """One line of any list -> ('ip'|'host', value) or None.
+    Reads plain names/IPs, hosts files (0.0.0.0 name), adblock (||name^) and RPZ (name CNAME .)."""
+    s = s.split('#', 1)[0].strip()
+    if not s or s[0] in '!;[$@':   # comments, [Adblock Plus], RPZ header, @@ exceptions
+        return None
+    p = s.split()
+    if s.startswith('||'):
+        m = ADBLOCK.match(s)       # rules with $options or paths aren't plain domain blocks
+        s = m.group(1) if m else None
+    elif len(p) >= 2 and p[0] in SINK:
+        s = p[1]
+    elif len(p) >= 3 and p[1].upper() == 'CNAME':
+        s = p[0]
+    elif len(p) > 1:
+        s = None
+    if not s:
+        return None
+    v = check_ip(s)
+    if v:
+        return None if v in SINK else ('ip', v)
+    h = check_host(s)
+    return ('host', h) if h and h not in NOT_HOSTS else None
+
+def shared_suffixes():
+    return {x.split('#', 1)[0].strip().lower() for x in lines(read(os.path.join(repo, 'shared-hosting.txt')))} - {''}
+
+SHARED = None
+
+def is_shared(h):
+    parts = h.split('.')
+    return any('.'.join(parts[i:]) in SHARED for i in range(len(parts) - 1))
+
+def write(name, items):
+    with open(os.path.join(out, name), 'w', encoding='utf-8') as f:
+        f.write('\n'.join(items) + '\n')
+
+# ---- live lists: unchanged behaviour (UniFi syncs these today) ----
+
+def gather(kind):
+    texts = {}
+    for path in sorted(glob.glob(os.path.join(repo, f'list-{kind}*.txt'))):
+        texts[os.path.basename(path)] = read(path)
+    for url in lines(read(os.path.join(repo, f'sources-{kind}.txt'))):
+        texts[url] = fetch(url)
+    return texts
+
+def build_live(texts, check, key, outname):
+    keep, bad, shared = set(), [], 0
+    for name, text in texts.items():
+        n = 0
+        for s in lines(text):
+            v = check(s)
+            if v and check is check_host and is_shared(v):
+                shared += 1
+            elif v:
+                keep.add(v); n += 1
+            else:
+                bad.append(f'{name}: {s}')
+        print(f'{outname}: {n} from {name}')
+    write(outname, sorted(keep, key=key))
+    print(f'{outname}: {len(keep)} unique, {len(bad)} dropped, {shared} on shared hosting dropped')
+    for b in bad:
+        print(f'  dropped {b}')
+
+# ---- combined, de-duplicated, split lists ----
+
+class Combined:
+    def __init__(self):
+        self.order = {'ip': {}, 'host': {}}   # value -> source; dict keeps first-seen order
+        self.added = []                       # (source, ips added, hosts added)
+
+    def add(self, source, text, check=None):
+        n = {'ip': 0, 'host': 0}
+        for s in lines(text):
+            e = entry(s)
+            if not e or (check and e[0] != check):
+                continue
+            if e[1] not in self.order[e[0]]:
+                self.order[e[0]][e[1]] = source; n[e[0]] += 1
+        self.added.append((source, n['ip'], n['host']))
+        print(f'combined: +{n["ip"]} ips, +{n["host"]} hostnames from {source}')
+
+    def split(self, kind, prefix, key, drop=frozenset()):
+        items = [v for v in self.order[kind] if v not in drop]
+        files = []
+        for i in range(0, max(len(items), 1), SHARD):
+            chunk = items[i:i + SHARD]
+            name = f'{prefix}-{len(files) + 1:02d}.txt'
+            write(name, sorted(chunk, key=key))
+            files.append((name, len(chunk), self.order[kind][chunk[0]] if chunk else '-',
+                          self.order[kind][chunk[-1]] if chunk else '-'))
+        return len(items), files
+
+SHARED = shared_suffixes()
 os.makedirs(out, exist_ok=True)
-build('ips', check_ip, ip_key, 'all-ips.txt')
-build('hostnames', check_host, lambda h: h, 'all-hostnames.txt')
+ips_texts, host_texts = gather('ips'), gather('hostnames')
+build_live(ips_texts, check_ip, ip_key, 'all-ips.txt')
+build_live(host_texts, check_host, lambda h: h, 'all-hostnames.txt')
+
+c = Combined()
+for name, text in ips_texts.items():
+    c.add(name, text, 'ip')
+for name, text in host_texts.items():
+    c.add(name, text, 'host')
+
+urls = list(lines(read(os.path.join(repo, 'list-consolidation.txt'))))
+failed = []
+for url in urls:
+    try:
+        text = fetch(url)
+    except Exception as e:
+        failed.append(url)
+        print(f'::warning::consolidation: skipped {url}: {e}')
+        continue
+    c.add(url, text)
+    if c.added[-1][1] + c.added[-1][2] == 0:
+        print(f'::warning::consolidation: nothing new in {url}')
+if len(failed) * 4 > len(urls):
+    sys.exit(f'consolidation: {len(failed)} of {len(urls)} sources failed; dist not updated')
+
+allow = {h for h in (check_host(s) for s in lines(fetch(WHITELIST))) if h}
+removed = [h for h in c.order['host'] if h in allow]
+shared = {h for h in c.order['host'] if is_shared(h)}
+for old in glob.glob(os.path.join(out, 'ips-*.txt')) + glob.glob(os.path.join(out, 'hostnames-*.txt')):
+    os.remove(old)
+n_ip, ip_files = c.split('ip', 'ips', ip_key)
+n_host, host_files = c.split('host', 'hostnames', lambda h: h, frozenset(allow | shared))
+
+summary = [f'Combined lists, at most {SHARD:,} entries per file. Attach files in order.', '',
+           'file\tentries\tfirst source\tlast source']
+summary += [f'{f}\t{n}\t{a}\t{b}' for f, n, a, b in ip_files + host_files]
+summary += ['', f'ips: {n_ip:,} unique in {len(ip_files)} file(s)',
+            f'hostnames: {n_host:,} unique in {len(host_files)} file(s); '
+            f'{len(removed)} removed because whitelisted, {len(shared):,} because on shared hosting', '',
+            'source\tnew ips\tnew hostnames']
+summary += [f'{s}\t{i}\t{h}' for s, i, h in c.added]
+summary += [f'{u}\tSKIPPED (fetch failed)\t' for u in failed]
+write('summary.txt', summary)
+print('\n'.join(summary[:len(ip_files) + len(host_files) + 6]))

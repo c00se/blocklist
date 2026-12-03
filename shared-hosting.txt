@@ -1,0 +1,23 @@
+# Hosting platforms whose sites share a few IPs. UniFi blocks a name by the IPs it
+# resolves to, so blocking one site here blocks every site on the platform.
+# The build drops any name equal to or under these suffixes from every UniFi list.
+# Counts: names in the combined lists on 2026-12-03.
+github.io            # 8,729: GitHub Pages (185.199.108-111.153)
+gitlab.io            # 15: GitLab Pages
+pages.dev            # 8,354: Cloudflare Pages
+workers.dev          # 4,196: Cloudflare Workers
+r2.dev               # 427: Cloudflare R2
+vercel.app           # 7,027: Vercel
+netlify.app          # 580: Netlify
+web.app              # 824: Firebase Hosting
+firebaseapp.com      # 556: Firebase Hosting
+blogspot.com         # 4,459: Blogger
+weebly.com           # 4,838: Weebly
+wixsite.com          # 294: Wix
+glitch.me            # 361: Glitch
+herokuapp.com        # 258: Heroku
+azurewebsites.net    # 55: Azure App Service
+surge.sh             # 147: Surge
+onrender.com         # 146: Render
+repl.co              # 10: Replit
+translate.goog       # 19: Google Translate proxy
