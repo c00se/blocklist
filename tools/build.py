@@ -14,6 +14,7 @@ Combined lists, in priority order (an entry is kept at its first appearance):
   2. URLs in sources-ips.txt / sources-hostnames.txt
   3. URLs in list-consolidation.txt        (any format; IPs and names sorted into the right list)
 Duplicates are removed across all of them, names on c00se/whitelist are removed,
+names on shared hosting platforms (shared-hosting.txt) are removed from every list,
 and the result is split into files of at most SHARD entries. Earlier files hold the
 higher-priority entries, so if UniFi can't take every file, attach them in order.
 
@@ -86,6 +87,15 @@ def entry(s):
     h = check_host(s)
     return ('host', h) if h and h not in NOT_HOSTS else None
 
+def shared_suffixes():
+    return {x.split('#', 1)[0].strip().lower() for x in lines(read(os.path.join(repo, 'shared-hosting.txt')))} - {''}
+
+SHARED = None
+
+def is_shared(h):
+    parts = h.split('.')
+    return any('.'.join(parts[i:]) in SHARED for i in range(len(parts) - 1))
+
 def write(name, items):
     with open(os.path.join(out, name), 'w', encoding='utf-8') as f:
         f.write('\n'.join(items) + '\n')
@@ -101,18 +111,20 @@ def gather(kind):
     return texts
 
 def build_live(texts, check, key, outname):
-    keep, bad = set(), []
+    keep, bad, shared = set(), [], 0
     for name, text in texts.items():
         n = 0
         for s in lines(text):
             v = check(s)
-            if v:
+            if v and check is check_host and is_shared(v):
+                shared += 1
+            elif v:
                 keep.add(v); n += 1
             else:
                 bad.append(f'{name}: {s}')
         print(f'{outname}: {n} from {name}')
     write(outname, sorted(keep, key=key))
-    print(f'{outname}: {len(keep)} unique, {len(bad)} dropped')
+    print(f'{outname}: {len(keep)} unique, {len(bad)} dropped, {shared} on shared hosting dropped')
     for b in bad:
         print(f'  dropped {b}')
 
@@ -145,6 +157,7 @@ class Combined:
                           self.order[kind][chunk[-1]] if chunk else '-'))
         return len(items), files
 
+SHARED = shared_suffixes()
 os.makedirs(out, exist_ok=True)
 ips_texts, host_texts = gather('ips'), gather('hostnames')
 build_live(ips_texts, check_ip, ip_key, 'all-ips.txt')
@@ -173,17 +186,18 @@ if len(failed) * 4 > len(urls):
 
 allow = {h for h in (check_host(s) for s in lines(fetch(WHITELIST))) if h}
 removed = [h for h in c.order['host'] if h in allow]
+shared = {h for h in c.order['host'] if is_shared(h)}
 for old in glob.glob(os.path.join(out, 'ips-*.txt')) + glob.glob(os.path.join(out, 'hostnames-*.txt')):
     os.remove(old)
 n_ip, ip_files = c.split('ip', 'ips', ip_key)
-n_host, host_files = c.split('host', 'hostnames', lambda h: h, frozenset(allow))
+n_host, host_files = c.split('host', 'hostnames', lambda h: h, frozenset(allow | shared))
 
 summary = [f'Combined lists, at most {SHARD:,} entries per file. Attach files in order.', '',
            'file\tentries\tfirst source\tlast source']
 summary += [f'{f}\t{n}\t{a}\t{b}' for f, n, a, b in ip_files + host_files]
 summary += ['', f'ips: {n_ip:,} unique in {len(ip_files)} file(s)',
             f'hostnames: {n_host:,} unique in {len(host_files)} file(s); '
-            f'{len(removed)} removed because whitelisted', '',
+            f'{len(removed)} removed because whitelisted, {len(shared):,} because on shared hosting', '',
             'source\tnew ips\tnew hostnames']
 summary += [f'{s}\t{i}\t{h}' for s, i, h in c.added]
 summary += [f'{u}\tSKIPPED (fetch failed)\t' for u in failed]
