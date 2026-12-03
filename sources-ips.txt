@@ -1,0 +1,2 @@
+# Remote IP lists merged into all-ips.txt, one raw URL per line.
+https://raw.githubusercontent.com/houseofbugs/dfs-blocklist/dist/udm-ips.txt
