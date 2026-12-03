@@ -51,9 +51,11 @@ def build(kind, check, key, outname):
 
 def check_ip(s):
     try:
-        return str(ipaddress.ip_network(s, strict=False))
+        n = ipaddress.ip_network(s, strict=False)
     except ValueError:
         return None
+    # UniFi drops "x.x.x.x/32": write single hosts as a bare address.
+    return str(n.network_address) if n.prefixlen == n.max_prefixlen else str(n)
 
 def check_host(s):
     h = s.lower().rstrip('.')
