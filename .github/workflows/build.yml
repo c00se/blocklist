@@ -1,25 +1,40 @@
 name: build
 
 # Builds all-ips.txt, all-hostnames.txt and the combined, split ips-NN/hostnames-NN lists and publishes them on the dist branch.
+# With the UNIFI_LISTS_TOKEN secret (Q6.1 B, 2026-12-04): reads the whitelist from the private c00se/whitelist,
+# and also publishes the files UniFi reads to the public, output-only c00se/unifi-lists. Without it, the old path runs.
 on:
   push:
     branches: [main]
   schedule:
     - cron: '17 18 * * *'   # daily, 02:17 AWST, to pick up remote sources
-  workflow_dispatch:
+  workflow_dispatch:        # also sent by c00se/whitelist on each push to its main
 
 permissions:
   contents: write
 
 concurrency: build
 
+env:
+  HAS_TOKEN: ${{ secrets.UNIFI_LISTS_TOKEN != '' }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check out the whitelist
+        if: env.HAS_TOKEN == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: c00se/whitelist
+          token: ${{ secrets.UNIFI_LISTS_TOKEN }}
+          path: _whitelist
+          persist-credentials: false
       - name: Build
-        run: python3 tools/build.py . "$RUNNER_TEMP/dist"
+        run: |
+          if [ "$HAS_TOKEN" = true ]; then export WHITELIST_FILE="$GITHUB_WORKSPACE/_whitelist/whitelist.txt"; fi
+          python3 tools/build.py . "$RUNNER_TEMP/dist"
       - name: Publish to dist
         run: |
           cd "$RUNNER_TEMP/dist"
@@ -29,3 +44,21 @@ jobs:
           git add all-ips.txt all-hostnames.txt cdn-dropped.txt ips-*.txt hostnames-*.txt summary.txt
           git commit -q -m "Build from ${GITHUB_SHA::7}"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" dist
+      - name: Publish to c00se/unifi-lists
+        if: env.HAS_TOKEN == 'true'
+        env:
+          TOKEN: ${{ secrets.UNIFI_LISTS_TOKEN }}
+        run: |
+          # Only the files UniFi reads go public; summary.txt and cdn-dropped.txt stay on the private dist branch.
+          pub="$RUNNER_TEMP/public"
+          mkdir "$pub"
+          cp "$RUNNER_TEMP"/dist/all-ips.txt "$RUNNER_TEMP"/dist/all-hostnames.txt "$RUNNER_TEMP"/dist/ips-*.txt "$RUNNER_TEMP"/dist/hostnames-*.txt "$pub/"
+          cp "$GITHUB_WORKSPACE/_whitelist/whitelist.txt" "$pub/"
+          printf '# unifi-lists\n\nOutput only: built by c00se/blocklist, overwritten on every build. Do not edit.\n' > "$pub/README.md"
+          cd "$pub"
+          git init -q -b main
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add .
+          git commit -q -m "Build"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/c00se/unifi-lists.git" main

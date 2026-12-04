@@ -25,6 +25,9 @@ UniFi blocks a name by its IPs, so one such name blocks every site on that CDN I
 full. Files 02 onwards aren't looked up (too many names). The names dropped are listed in
 cdn-dropped.txt. Akamai publishes no ranges, so it isn't covered.
 
+The whitelist is read from $WHITELIST_FILE when set (the Action checks out the private
+c00se/whitelist there, Q6.1 B), else fetched from WHITELIST.
+
 Fails (exit 1) if a sources-*.txt URL, the whitelist or a CDN range list can't be fetched,
 so the last good dist stays. A list-consolidation.txt URL that fails is skipped with a warning; the build
 fails only if more than a quarter of them fail.
@@ -267,7 +270,9 @@ for url in urls:
 if len(failed) * 4 > len(urls):
     sys.exit(f'consolidation: {len(failed)} of {len(urls)} sources failed; dist not updated')
 
-allow = {h for h in (check_host(s) for s in lines(fetch(WHITELIST))) if h}
+wl_file = os.environ.get('WHITELIST_FILE')
+wl_text = open(wl_file, encoding='utf-8').read() if wl_file else fetch(WHITELIST)
+allow = {h for h in (check_host(s) for s in lines(wl_text)) if h}
 removed = [h for h in c.order['host'] if h in allow]
 shared = {h for h in c.order['host'] if is_shared(h)}
 for old in glob.glob(os.path.join(out, 'ips-*.txt')) + glob.glob(os.path.join(out, 'hostnames-*.txt')):

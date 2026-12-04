@@ -23,6 +23,8 @@ IP and hostname block lists for the UniFi gateway (UCG Fiber). UniFi blocks them
 | `DOM-BLOCKLIST` (Domain) | https://raw.githubusercontent.com/c00se/blocklist/refs/heads/dist/hostnames-01.txt | E-03b: block (since 2026-12-04 03:55 UTC; was `all-hostnames.txt`) |
 | `DOM-WHITELIST` (Domain) | https://raw.githubusercontent.com/c00se/whitelist/refs/heads/main/whitelist.txt | E-00: allow |
 
+**Moving to `c00se/unifi-lists` (Q6.1 B, 2026-12-04).** This repo and `c00se/whitelist` go private; the build pushes only the files UniFi reads to the public, output-only [c00se/unifi-lists](https://github.com/c00se/unifi-lists) (`summary.txt` and `cdn-dropped.txt` stay here). Same file names, new base URL: `https://raw.githubusercontent.com/c00se/unifi-lists/refs/heads/main/<file>`, `whitelist.txt` included. It runs once the `UNIFI_LISTS_TOKEN` secret is set; until then the URLs above stay live. Steps: [Task 6, Q6.1](https://github.com/c00se/projects/blob/main/00-TO-DO/01-dev/06-unifi-network/README.md#questions).
+
 The build also publishes **combined lists**: the fixed lists, `sources-*.txt` and every URL in `list-consolidation.txt`, merged into one set, de-duplicated, minus the whitelist, then split into files of at most 95,000 entries. They are **not in UniFi yet**: see [5](#5).
 
 | Files on `dist` | URL pattern | On 2026-12-03 |
