@@ -18,11 +18,19 @@ names on shared hosting platforms (shared-hosting.txt) are removed from every li
 and the result is split into files of at most SHARD entries. Earlier files hold the
 higher-priority entries, so if UniFi can't take every file, attach them in order.
 
-Fails (exit 1) if a sources-*.txt URL or the whitelist can't be fetched, so the last good
-dist stays. A list-consolidation.txt URL that fails is skipped with a warning; the build
+all-hostnames.txt and hostnames-01.txt (the file UniFi reads) also drop names that resolve
+into a shared CDN's published ranges (Cloudflare, CloudFront, S3, Fastly, Google front ends):
+UniFi blocks a name by its IPs, so one such name blocks every site on that CDN IP (Docker Hub,
+2026-12-04). hostnames-01 is refilled from the next names in priority order, so it stays
+full. Files 02 onwards aren't looked up (too many names). The names dropped are listed in
+cdn-dropped.txt. Akamai publishes no ranges, so it isn't covered.
+
+Fails (exit 1) if a sources-*.txt URL, the whitelist or a CDN range list can't be fetched,
+so the last good dist stays. A list-consolidation.txt URL that fails is skipped with a warning; the build
 fails only if more than a quarter of them fail.
 """
-import glob, ipaddress, os, re, sys, urllib.request
+import glob, ipaddress, json, os, re, sys, urllib.parse, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 SHARD = 95_000   # UniFi: ~100k per list reported (unofficial); 5k margin
 WHITELIST = 'https://raw.githubusercontent.com/c00se/whitelist/refs/heads/main/whitelist.txt'
@@ -96,6 +104,74 @@ def is_shared(h):
     parts = h.split('.')
     return any('.'.join(parts[i:]) in SHARED for i in range(len(parts) - 1))
 
+# ---- shared CDN ranges (published by each vendor) ----
+
+DOH = 'https://cloudflare-dns.com/dns-query?type=A&name='
+LOOKUP_THREADS = 64
+
+def cdn_ranges():
+    """[(cdn, network)] from the vendors' own lists. Google: goog.json minus cloud.json,
+    i.e. Google's shared front ends, not customers' dedicated Cloud IPs."""
+    nets = [('Cloudflare', s) for s in json.loads(fetch('https://api.cloudflare.com/client/v4/ips'))['result']['ipv4_cidrs']]
+    aws = json.loads(fetch('https://ip-ranges.amazonaws.com/ip-ranges.json'))
+    nets += [('CloudFront', p['ip_prefix']) for p in aws['prefixes'] if p['service'] == 'CLOUDFRONT']
+    nets += [('S3', p['ip_prefix']) for p in aws['prefixes'] if p['service'] == 'S3']
+    nets += [('Fastly', s) for s in json.loads(fetch('https://api.fastly.com/public-ip-list'))['addresses']]
+    v4 = lambda url: [p['ipv4Prefix'] for p in json.loads(fetch(url))['prefixes'] if 'ipv4Prefix' in p]
+    nets += [('Google', s) for s in v4('https://www.gstatic.com/ipranges/goog.json')]
+    span = lambda s: (int((n := ipaddress.ip_network(s)).network_address), int(n.broadcast_address))
+    nets = [(k, *span(n)) for k, n in nets if ':' not in n]
+    cloud = [span(s) for s in v4('https://www.gstatic.com/ipranges/cloud.json')]
+    return nets, cloud
+
+def resolve(h):
+    """IPv4 addresses for h, [] if none, None if the lookup failed."""
+    req = urllib.request.Request(DOH + urllib.parse.quote(h), headers={'accept': 'application/dns-json'})
+    for _ in range(2):
+        try:
+            with urllib.request.urlopen(req, timeout=10) as r:
+                d = json.load(r)
+            return [a['data'] for a in d.get('Answer', []) if a.get('type') == 1]
+        except Exception:
+            pass
+    return None
+
+def cdn_of(ips, ranges):
+    nets, cloud = ranges
+    for ip in ips:
+        try:
+            a = int(ipaddress.IPv4Address(ip))
+        except ValueError:
+            continue
+        for k, lo, hi in nets:
+            if lo <= a <= hi and not (k == 'Google' and any(c0 <= a <= c1 for c0, c1 in cloud)):
+                return k, ip
+    return None
+
+def drop_cdn(names, ranges):
+    """-> (names kept, {name: 'CDN ip'} dropped, lookups failed)."""
+    with ThreadPoolExecutor(LOOKUP_THREADS) as ex:
+        answers = dict(zip(names, ex.map(resolve, names)))
+    dropped, failed = {}, 0
+    for h, ips in answers.items():
+        if ips is None:
+            failed += 1          # can't tell: keep blocking it, as before
+        elif (hit := cdn_of(ips, ranges)):
+            dropped[h] = f'{hit[0]} {hit[1]}'
+    return [h for h in names if h not in dropped], dropped, failed
+
+def cdn_fill(items, ranges):
+    """Look names up in priority order until SHARD of them are off CDNs, so file 01 stays
+    full. -> (items with those CDN names removed, dropped, lookups failed). Names past
+    the first file are returned unchecked."""
+    kept, dropped, failed, i = [], {}, 0, 0
+    while len(kept) < SHARD and i < len(items):
+        batch = items[i:i + SHARD - len(kept) + 2_000]
+        i += len(batch)
+        k, d, f = drop_cdn(batch, ranges)
+        kept += k; dropped.update(d); failed += f
+    return kept + items[i:], dropped, failed
+
 def write(name, items):
     with open(os.path.join(out, name), 'w', encoding='utf-8') as f:
         f.write('\n'.join(items) + '\n')
@@ -110,7 +186,7 @@ def gather(kind):
         texts[url] = fetch(url)
     return texts
 
-def build_live(texts, check, key, outname):
+def build_live(texts, check, key, outname, cdn=None):
     keep, bad, shared = set(), [], 0
     for name, text in texts.items():
         n = 0
@@ -123,10 +199,15 @@ def build_live(texts, check, key, outname):
             else:
                 bad.append(f'{name}: {s}')
         print(f'{outname}: {n} from {name}')
-    write(outname, sorted(keep, key=key))
-    print(f'{outname}: {len(keep)} unique, {len(bad)} dropped, {shared} on shared hosting dropped')
+    items, dropped = sorted(keep, key=key), {}
+    if cdn is not None:
+        items, dropped, failed = drop_cdn(items, cdn)
+        print(f'{outname}: {len(dropped)} on shared CDN IPs dropped (cdn-dropped.txt), {failed} lookups failed (kept)')
+    write(outname, items)
+    print(f'{outname}: {len(items)} unique, {len(bad)} dropped, {shared} on shared hosting dropped')
     for b in bad:
         print(f'  dropped {b}')
+    return dropped
 
 # ---- combined, de-duplicated, split lists ----
 
@@ -146,8 +227,9 @@ class Combined:
         self.added.append((source, n['ip'], n['host']))
         print(f'combined: +{n["ip"]} ips, +{n["host"]} hostnames from {source}')
 
-    def split(self, kind, prefix, key, drop=frozenset()):
-        items = [v for v in self.order[kind] if v not in drop]
+    def split(self, kind, prefix, key, drop=frozenset(), items=None):
+        if items is None:
+            items = [v for v in self.order[kind] if v not in drop]
         files = []
         for i in range(0, max(len(items), 1), SHARD):
             chunk = items[i:i + SHARD]
@@ -161,7 +243,8 @@ SHARED = shared_suffixes()
 os.makedirs(out, exist_ok=True)
 ips_texts, host_texts = gather('ips'), gather('hostnames')
 build_live(ips_texts, check_ip, ip_key, 'all-ips.txt')
-build_live(host_texts, check_host, lambda h: h, 'all-hostnames.txt')
+CDN = cdn_ranges()
+cdn_dropped = build_live(host_texts, check_host, lambda h: h, 'all-hostnames.txt', CDN)
 
 c = Combined()
 for name, text in ips_texts.items():
@@ -190,14 +273,19 @@ shared = {h for h in c.order['host'] if is_shared(h)}
 for old in glob.glob(os.path.join(out, 'ips-*.txt')) + glob.glob(os.path.join(out, 'hostnames-*.txt')):
     os.remove(old)
 n_ip, ip_files = c.split('ip', 'ips', ip_key)
-n_host, host_files = c.split('host', 'hostnames', lambda h: h, frozenset(allow | shared))
+hosts, cdn01, cdn_failed = cdn_fill([h for h in c.order['host'] if h not in allow and h not in shared], CDN)
+cdn_dropped.update(cdn01)
+write('cdn-dropped.txt', [f'{h}\t{v}' for h, v in sorted(cdn_dropped.items())])
+print(f'hostnames-01: {len(cdn01):,} on shared CDN IPs dropped, {cdn_failed} lookups failed (kept)')
+n_host, host_files = c.split('host', 'hostnames', lambda h: h, items=hosts)
 
 summary = [f'Combined lists, at most {SHARD:,} entries per file. Attach files in order.', '',
            'file\tentries\tfirst source\tlast source']
 summary += [f'{f}\t{n}\t{a}\t{b}' for f, n, a, b in ip_files + host_files]
 summary += ['', f'ips: {n_ip:,} unique in {len(ip_files)} file(s)',
             f'hostnames: {n_host:,} unique in {len(host_files)} file(s); '
-            f'{len(removed)} removed because whitelisted, {len(shared):,} because on shared hosting', '',
+            f'{len(removed)} removed because whitelisted, {len(shared):,} because on shared hosting, '
+            f'{len(cdn01):,} from file 01 because on a shared CDN IP (cdn-dropped.txt)', '',
             'source\tnew ips\tnew hostnames']
 summary += [f'{s}\t{i}\t{h}' for s, i, h in c.added]
 summary += [f'{u}\tSKIPPED (fetch failed)\t' for u in failed]
