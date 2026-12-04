@@ -21,3 +21,4 @@ surge.sh             # 147: Surge
 onrender.com         # 146: Render
 repl.co              # 10: Replit
 translate.goog       # 19: Google Translate proxy
+cloudfront.net       # 119: Amazon CloudFront. 2026-12-04: 11 names on 13.35.147.x blocked Docker Hub layer downloads
