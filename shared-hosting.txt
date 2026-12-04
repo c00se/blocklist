@@ -21,3 +21,13 @@ surge.sh             # 147: Surge
 onrender.com         # 146: Render
 repl.co              # 10: Replit
 translate.goog       # 19: Google Translate proxy
+cloudfront.net       # 123 in hostnames-01: Amazon CloudFront. 2026-12-04: blocked Docker Hub (production.cloudfront.docker.com) and shares 13.35.147.x with unifi.ui.com
+# Services this network depends on. A telemetry name under them sits on the service's
+# own IPs, so blocking it blocks the service. Counts: hostnames-01 on 2026-12-04.
+github.com           # 1: collector.github.com
+githubapp.com        # 1: collector.githubapp.com
+githubusercontent.com # 1: copilot-telemetry; raw.githubusercontent.com is where UniFi fetches these lists
+githubassets.com     # 0
+docker.com           # 1: email.docker.com
+docker.io            # 0
+anthropic.com        # 1: statsig.anthropic.com
