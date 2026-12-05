@@ -1,0 +1,62 @@
+Combined lists, at most 95,000 entries per file. Attach files in order.
+
+file	entries	first source	last source
+ips-01.txt	10776	list-ips.txt	https://raw.githubusercontent.com/RedFoxAU/block-list/refs/heads/main/ips.txt
+hostnames-01.txt	95000	list-hostnames-1.txt	https://v.firebog.net/hosts/Prigent-Crypto.txt
+hostnames-02.txt	95000	https://v.firebog.net/hosts/Prigent-Crypto.txt	https://raw.githubusercontent.com/hagezi/dns-blocklists/refs/heads/main/adblock/pro.mini.txt
+hostnames-03.txt	95000	https://raw.githubusercontent.com/hagezi/dns-blocklists/refs/heads/main/adblock/pro.mini.txt	https://v.firebog.net/hosts/AdguardDNS.txt
+hostnames-04.txt	95000	https://v.firebog.net/hosts/AdguardDNS.txt	https://raw.githubusercontent.com/anudeepND/blacklist/master/adservers.txt
+hostnames-05.txt	95000	https://raw.githubusercontent.com/anudeepND/blacklist/master/adservers.txt	https://raw.githubusercontent.com/RedFoxAU/SpotifyAdBlock/refs/heads/master/SpotifyBlocklist.txt
+hostnames-06.txt	95000	https://raw.githubusercontent.com/RedFoxAU/SpotifyAdBlock/refs/heads/master/SpotifyBlocklist.txt	https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/gambling-porn-social/hosts
+hostnames-07.txt	95000	https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/gambling-porn-social/hosts	https://v.firebog.net/hosts/RPiList-Malware.txt
+hostnames-08.txt	95000	https://v.firebog.net/hosts/RPiList-Malware.txt	https://v.firebog.net/hosts/RPiList-Malware.txt
+hostnames-09.txt	95000	https://v.firebog.net/hosts/RPiList-Malware.txt	https://v.firebog.net/hosts/RPiList-Malware.txt
+hostnames-10.txt	95000	https://v.firebog.net/hosts/RPiList-Malware.txt	https://v.firebog.net/hosts/RPiList-Malware.txt
+hostnames-11.txt	95000	https://v.firebog.net/hosts/RPiList-Malware.txt	https://v.firebog.net/hosts/RPiList-Malware.txt
+hostnames-12.txt	95000	https://v.firebog.net/hosts/RPiList-Malware.txt	https://v.firebog.net/hosts/RPiList-Malware.txt
+hostnames-13.txt	95000	https://v.firebog.net/hosts/RPiList-Malware.txt	https://v.firebog.net/hosts/RPiList-Malware.txt
+hostnames-14.txt	38657	https://v.firebog.net/hosts/RPiList-Malware.txt	https://v.firebog.net/hosts/RPiList-Malware.txt
+
+ips: 10,776 unique in 1 file(s)
+hostnames: 1,273,657 unique in 14 file(s); 43 removed because whitelisted, 43,089 because on shared hosting, 48,607 from file 01 because on a shared CDN IP (cdn-dropped.txt)
+
+source	new ips	new hostnames
+list-ips-1.txt	0	0
+list-ips-2.txt	0	0
+list-ips.txt	9500	0
+https://raw.githubusercontent.com/houseofbugs/dfs-blocklist/dist/udm-ips.txt	1269	0
+list-hostnames-1.txt	0	64
+list-hostnames-2.txt	0	39
+list-hostnames.txt	0	3030
+https://raw.githubusercontent.com/AssoEchap/stalkerware-indicators/master/generated/hosts	0	929
+https://raw.githubusercontent.com/hagezi/dns-blocklists/main/rpz/tif.mini.txt	0	135715
+https://v.firebog.net/hosts/Prigent-Crypto.txt	0	11218
+https://raw.githubusercontent.com/hagezi/dns-blocklists/refs/heads/main/adblock/pro.mini.txt	0	98707
+https://v.firebog.net/hosts/AdguardDNS.txt	0	161494
+https://raw.githubusercontent.com/anudeepND/blacklist/master/adservers.txt	0	40150
+https://raw.githubusercontent.com/RedFoxAU/block-list/refs/heads/main/2025042025-firebog-trackers.txt	0	28010
+https://raw.githubusercontent.com/PolishFiltersTeam/KADhosts/master/KADhosts.txt	0	39822
+https://raw.githubusercontent.com/bigdargon/hostsVN/master/hosts	0	8656
+https://raw.githubusercontent.com/RedFoxAU/SpotifyAdBlock/refs/heads/master/SpotifyBlocklist.txt	6	3528
+https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.amazon-onlydomains.txt	0	18
+https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.apple-onlydomains.txt	0	10
+https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.vivo-onlydomains.txt	0	16
+https://raw.githubusercontent.com/RedFoxAU/block-list/refs/heads/main/hosts.txt	0	8
+https://raw.githubusercontent.com/RedFoxAU/block-list/refs/heads/main/ips.txt	1	0
+https://raw.githubusercontent.com/RedFoxAU/block-list/refs/heads/main/20250421-priv.txt	0	14432
+https://raw.githubusercontent.com/RedFoxAU/block-list/refs/heads/main/20250421-adaway-hosts.txt	0	2207
+https://raw.githubusercontent.com/RedFoxAU/block-list/refs/heads/main/blocks-socials-trackers.txt	0	0
+https://raw.githubusercontent.com/RedFoxAU/block-list/refs/heads/main/20250421-firebog-w3kbl.txt	0	191
+https://v.firebog.net/hosts/Easylist.txt	0	38
+https://v.firebog.net/hosts/Easyprivacy.txt	0	137
+https://hostfiles.frogeye.fr/firstparty-trackers-hosts.txt	0	346
+https://raw.githubusercontent.com/d3ward/toolz/master/src/d3host.txt	0	0
+https://v.firebog.net/hosts/Prigent-Ads.txt	0	0
+https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext	0	423
+https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/spam-tlds-adblock-aggressive.txt	0	8
+https://raw.githubusercontent.com/dinoau/block-list/main/202612021724.txt	0	0
+https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts	0	22598
+https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/gambling-porn-social/hosts	0	85780
+https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/fakenews-gambling/hosts	0	2178
+https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/gambling/hosts	0	0
+https://v.firebog.net/hosts/RPiList-Malware.txt	0	705643
